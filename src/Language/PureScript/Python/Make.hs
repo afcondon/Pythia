@@ -36,7 +36,7 @@ import qualified Language.PureScript as P
 import qualified Language.PureScript.CoreFn as CoreFn
 import qualified Language.PureScript.CoreFn.FromJSON as CoreFn
 
-import Language.PureScript.Python.CodeGen (Known, generateModulePy, knownBindings)
+import Language.PureScript.Python.CodeGen (Known, aliasImports, generateModulePy, knownBindings)
 import Language.PureScript.Python.CodeGen.Common (pyModuleName, pyModuleAlias, pyFileName, pyForeignModuleName, pyForeignFileName, identToPyName)
 import Language.PureScript.Python.Foreigns (builtinForeigns)
 
@@ -125,7 +125,7 @@ moduleFile known cfModule =
       isPrimModule (P.ModuleName n) = T.isPrefixOf "Prim" n
       imports = dedupe
         [ depMn
-        | depMn <- map snd (CoreFn.moduleImports cfModule)
+        | depMn <- map snd (CoreFn.moduleImports cfModule) ++ aliasImports known cfModule
         , depMn /= mn
         , not (isPrimModule depMn)
         ]
