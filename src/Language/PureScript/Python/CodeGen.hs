@@ -272,7 +272,9 @@ bitOp fn a b = case fn of
   "xor" -> Just ("(" <> a <> " ^ " <> b <> ")")
   "shl" -> Just ("_int32(" <> a <> " << (" <> b <> " & 31))")
   "shr" -> Just ("(_int32(" <> a <> ") >> (" <> b <> " & 31))")
-  "zshr" -> Just ("((_int32(" <> a <> ") & 0xFFFFFFFF) >> (" <> b <> " & 31))")
+  -- Wrapped back to int32, as the shim's `zshr` and backend-py's are: from
+  -- purs 0.15.17 JavaScript inlines a direct call as `x >>> n | 0`.
+  "zshr" -> Just ("_int32((_int32(" <> a <> ") & 0xFFFFFFFF) >> (" <> b <> " & 31))")
   _ -> Nothing
 
 -- | Generate the Python body (declarations only, no module header) for a module
