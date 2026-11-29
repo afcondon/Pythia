@@ -19,7 +19,7 @@
 | Priority | Feature | Why |
 |----------|---------|-----|
 | **E1** | Error messages with source locations | Currently runtime errors reference generated Python, not PureScript source |
-| **E2** | JSON support (`purescript-argonaut`) | Can't do web/API work without JSON |
+| ~~**E2**~~ | ~~JSON support (`purescript-argonaut`)~~ | Done 2026-11-29: `argonaut-core` and `foreign-object` shims, ADR-0005 |
 | **E3** | String library (`purescript-strings`) | Basic string manipulation |
 | **E4** | HTTP client (sync + async) | Network requests are table stakes |
 | **E5** | Testing framework | `purescript-spec` or similar |
