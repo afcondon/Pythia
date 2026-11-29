@@ -5,8 +5,8 @@
 --
 -- Reads @corefn.json@ for every compiled module, emits one Python module
 -- file per PureScript module, the runtime (@_purepy_runtime.py@), the
--- built-in FFI shims, and (when a Main module exists) a @main.py@ entry
--- point so the program runs with @python3 OUTPUT_DIR\/main.py@.
+-- built-in FFI shims, and (when a Main module exists) a @__main__.py@ entry
+-- point so the program runs with @python3 OUTPUT_DIR@.
 --
 -- Unlike the Julia sibling there is no loader: Python's own import
 -- statements resolve the dependency order, provided the output directory
@@ -112,7 +112,7 @@ compile opts = do
           ]
         putStrLn $ "Run with: python3 " ++ outputDir opts
       Nothing ->
-        putStrLn "No Main module found - no main.py entry point generated"
+        putStrLn "No Main module found - no __main__.py entry point generated"
 
     putStrLn "Done!"
 

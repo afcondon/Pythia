@@ -144,7 +144,15 @@ toPythonIdent v = case uncons v of
 identToPyName :: Ident -> Text
 identToPyName ident =
   let name = toPythonIdent (runIdent' ident)
-  in if nameIsPythonReserved name
+  -- Escaping a keyword must be INJECTIVE. Appending an underscore to a
+  -- keyword alone is not: `is` became `is_`, which is also what a user's own
+  -- `is_` is called, and one of the two silently became the other (review of
+  -- 2026-11-29: `[is 3, is_ 3]` printed `[3,3]` where JavaScript prints
+  -- `[3,106]`). So the underscore goes on every name that is a keyword
+  -- followed by underscores: `is` -> `is_`, `is_` -> `is__`, and so on. A
+  -- keyword itself still becomes keyword-plus-one-underscore, which the core
+  -- shims rely on (`and_`, `or_` in Data_Int_Bits_foreign.py).
+  in if nameIsPythonReserved (T.dropWhileEnd (== '_') name)
      then name <> "_"
      -- Keep the module-alias namespace disjoint from the user namespace: a
      -- user identifier that would otherwise land in it is pushed out by an

@@ -83,7 +83,7 @@ jobs:
       - name: Setup PureScript (purs + spago)
         # purs pinned to the repo's compiler; spago is the next-gen (YAML)
         # client this repo's spago.yaml targets.
-        run: npm install -g purescript@0.15.15 spago@latest
+        run: npm install -g purescript@$(head -1 bin/purs-pin) spago@latest
 
       - uses: actions/setup-python@v5
         with:

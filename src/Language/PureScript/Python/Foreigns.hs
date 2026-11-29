@@ -981,7 +981,12 @@ builtinForeigns =
       , "def xor(n1): return lambda n2: n1 ^ n2"
       , "def shl(n1): return lambda n2: _toInt32i(n1 << (n2 & 31))"
       , "def shr(n1): return lambda n2: _toInt32i(n1) >> (n2 & 31)"
-      , "def zshr(n1): return lambda n2: (_toInt32i(n1) & 0xFFFFFFFF) >> (n2 & 31)"
+      -- zshr's result is wrapped back to int32. JavaScript's own foreign
+      -- returns an unsigned value, but an Int outside int32 is not an Int, and
+      -- from purs 0.15.17 a direct call is inlined as `x >>> n | 0`, which is
+      -- this. (A first-class `zshr` on JavaScript still goes through the
+      -- foreign and is unsigned: JavaScript disagrees with itself there.)
+      , "def zshr(n1): return lambda n2: _toInt32i((_toInt32i(n1) & 0xFFFFFFFF) >> (n2 & 31))"
       , "def complement(n): return _toInt32i(~n)"
       ] )
   , ( "Data_Number_foreign.py", T.unlines

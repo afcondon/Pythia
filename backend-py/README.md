@@ -26,7 +26,7 @@ reference.
 ## Status
 
 ```
-20/20 green   (17 identical + 3 ledger-only)         ./run_conformance.sh
+26/26 green   (21 identical + 5 ledger-only)         ./run_conformance.sh   (2026-11-29, purs 0.15.17)
 343/347 = 98.8%   tests/purs/passing @ v0.15.15      purs-corpus/run_corpus.py
 ```
 

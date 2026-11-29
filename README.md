@@ -17,17 +17,31 @@ the family's verb matrix).
 
 ## Status
 
-**Conformant on the shared corpus**: 556/561 tests byte-identical with
-the reference JS backend, 5 documented divergences, 0 failures
-(`test-suite/run_tests.py`, corpus shared with Jurist and Gnomon — all
-three report the identical figure, which is the method working). The
-divergence ledger:
+**Held to the JavaScript backend on a shared corpus.** Run the gate for the
+figure (`bin/conformance.sh`, with the `purs` named in `bin/purs-pin`); do not
+quote one from here, because it moves with the corpus. On 29 November 2026,
+under purs 0.15.17: 878 of 905 tests byte-identical, 27 ledgered divergences
+with both values checked, none failing; the optimizer lane 26 of 26 modules.
 
-- `INT64-*` — JS wraps every Int operation to int32 (`|0`); Python ints
+The corpus began as one shared with Jurist and Gnomon and is no longer
+identical across the three: Jurist has `ForeignObjects` and `Json`, which
+Pythia cannot yet import (it has no `Foreign.Object` or Argonaut shims), and
+Pythia has `Names`, which the others do not have yet.
+
+What the corpus vouches for is narrower than "conformant" suggests. Two
+independent reviews in November 2026 (`docs/reviews/`) wrote small legal
+programs that gave wrong answers or crashed, none of them in the corpus;
+`docs/reviews/TRIAGE-2026-11-29.md` lists them and what was done.
+
+The ledger (`test-suite/divergences.json`) has five causes:
+
+- `INT32-WRAP` — JS wraps every Int operation to int32 (`|0`); Python ints
   are arbitrary precision. The JS values are the overflowed ones.
-- `ASTRAL-*` — JS counts UTF-16 code units; Python strings are
+- `ASTRAL` — JS counts UTF-16 code units; Python strings are
   codepoint sequences. Identical for BMP text. (Full background:
   `docs/UTF16-STRING-AUDIT.md`.)
+- `NEGZERO` — where JS and Python differ on the sign of zero.
+- `REM-ZERO` and `STACK` — one entry each.
 
 ### And against the compiler's own test suite
 
@@ -91,8 +105,8 @@ spago build --purs-args "--codegen corefn"   # or drive purs directly
 # Generate Python
 stack exec purepy -- output output-py
 
-# Run (main.py is generated when a Main module exists)
-python3 output-py/main.py
+# Run (__main__.py is generated when a Main module exists)
+python3 output-py
 ```
 
 User FFI: put `<Module_Name>_foreign.py` files in `ffi-py/` at the
