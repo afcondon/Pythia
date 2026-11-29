@@ -205,6 +205,10 @@ the seam is where the value is.
 **Representation** ([ADR-0002](docs/design-decisions/0002-expression-emission-lambda-lifting.md)):
 - **ADTs:** tag-tuples, `("Just", x)`.
 - **Records and dictionaries:** `dict`.
+- **`Foreign.Object` and JSON objects:** the same `dict`. Every listing of
+  one goes through the runtime's `_object_keys`, which gives JavaScript's
+  order (array-index keys first, then insertion order)
+  ([ADR-0005](docs/design-decisions/0005-foreign-object-and-json.md)).
 - **Functions:** a function value is a curried unary closure. A known-arity
   top-level function also has an n-ary `def _ps_sat_<name>`, and a call with
   enough arguments goes straight to it; `purepy` also inlines purs's JS

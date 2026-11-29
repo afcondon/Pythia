@@ -1,5 +1,13 @@
 # Examples
 
+## In this repository
+
+- **[`glassbox/`](glassbox/)**: Glassbox's conformance vectors, regenerated
+  by its unmodified core running on Python and compared byte for byte with
+  the ones Node generated. A lane of `bin/conformance.sh`.
+
+## In repositories of their own
+
 Pythia's two example applications are repositories of their own since
 29 November 2026, each with its API (PureScript compiled by `purepy`), its
 page, its data and one command that builds it from source:

@@ -19,6 +19,9 @@
 #   3. The OPTIMIZER lane — backend-py/ consuming
 #      purescript-backend-optimizer's IR. Same corpus, different path through
 #      the compiler.
+#   5. GLASSBOX — a library's own conformance table (examples/glassbox):
+#      Glassbox's unmodified core, compiled by the oracle, must regenerate
+#      the vectors Node generated, byte for byte.
 #   4. The NO-FORK check — backend-py must not carry its own copy of the
 #      runtime or of any foreign shim. Gnomon kept two Go runtimes, they
 #      diverged by two symbols, and only a red CI found it; the cheap gate is
@@ -101,6 +104,13 @@ if [[ -n "$strays" ]]; then
   exit 1
 fi
 echo "    none, as required"
+
+echo "==> Glassbox's conformance vectors, regenerated on Python (examples/glassbox)"
+# A real library's own claim, not a test we wrote: Glassbox's unmodified core
+# is compiled by purepy and must regenerate every committed vector file byte
+# for byte as Node wrote it. It fetches Glassbox at the commit pinned in
+# examples/glassbox/spago.yaml. See ADR-0005.
+examples/glassbox/run.sh | tail -n 12
 
 echo "==> performance canary (perf)"
 # Gates on CHECKSUMS — the shapes must compute the same answers on both
