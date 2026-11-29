@@ -65,9 +65,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCHEMA = "1"
 
-# The venv is grid-explorer's — scipy, numpy — symlinked rather than
-# duplicated, since this lane needs exactly the same two packages that
-# example already pins.
+# The lane's own environment: scipy and numpy, pinned by uv.lock. Make it with
+# `uv sync` in this directory. (It used to be a symlink to the Grid Explorer
+# example's venv; that example is its own repository now.)
 PY = str(HERE / ".venv" / "bin" / "python")
 
 # An `Effect` is a zero-argument callable in purepy, so `main()` IS the run —
