@@ -4,6 +4,7 @@
 reaching it from a plain Python program?**
 
 ```bash
+uv sync                             # once: the lane's numpy and scipy
 python3 run_seam.py                 # build both arms, run, compare
 python3 run_seam.py --skip-build
 python3 run_seam.py --json
@@ -173,5 +174,6 @@ write-up in `docs/kb/reference/seam-tax.md`.
   a library whose natural return is a large nested structure would exercise
   marshalling harder still.
 - `reps = 3`, min-of-reps. Read 1.00× as "indistinguishable", not as exact.
-- The `.venv` is a symlink to `examples/grid-explorer/.venv`, which pins the
-  scipy and numpy this lane needs.
+- The lane has its own `.venv`, pinned by `uv.lock` (numpy and scipy only):
+  run `uv sync` here once. Until 29 November 2026 it borrowed the Grid
+  Explorer example's, by symlink.
