@@ -632,8 +632,16 @@ pyIdent (Ident s) =
   let
     name = mangle s
   in
-    if isPythonReserved name then name <> "_"
+    -- Injective, as in `identToPyName`: every name that is a keyword followed
+    -- by underscores takes one more, so `is` and a user's own `is_` stay two
+    -- names (`is_` and `is__`).
+    if isPythonReserved (dropTrailingUnderscores name) then name <> "_"
     else escapeReserved moduleAliasPrefix (escapeReserved genPrefix name)
+
+dropTrailingUnderscores :: String -> String
+dropTrailingUnderscores s = case String.stripSuffix (String.Pattern "_") s of
+  Just shorter -> dropTrailingUnderscores shorter
+  Nothing -> s
 
 -- | Push an identifier out of a reserved prefix by doubling the separator:
 -- | `_ps_x` becomes `_ps__x`, which no generated name can be.
@@ -1034,7 +1042,8 @@ genOp2 op a b = case op of
   OpIntBitXor -> bin "^"
   OpIntBitShiftLeft -> "_int32((" <> a <> ") << ((" <> b <> ") & 31))"
   OpIntBitShiftRight -> "(_int32(" <> a <> ") >> ((" <> b <> ") & 31))"
-  OpIntBitZeroFillShiftRight -> "((_int32(" <> a <> ") & 0xFFFFFFFF) >> ((" <> b <> ") & 31))"
+  -- Wrapped back to int32, as the shim's `zshr` is: see Foreigns.hs.
+  OpIntBitZeroFillShiftRight -> "_int32((_int32(" <> a <> ") & 0xFFFFFFFF) >> ((" <> b <> ") & 31))"
   OpIntNum OpDivide -> "_int_div(" <> a <> ", " <> b <> ")"
   OpIntNum o -> bin (numOp o)
   OpNumberNum OpDivide -> "_num_div(" <> a <> ", " <> b <> ")"
@@ -1103,7 +1112,11 @@ genEffect env te@(TcoExpr _ syn) = case syn of
     r <- genExpr env a
     v <- genExpr env b
     emit ("(" <> r <> ")[0] = " <> v)
-    pure "None"
+    -- The write's value is what was written. The optimizer rewrites
+    -- `Ref.modify f r` to a read and this write and takes the write's value as
+    -- the result, which JavaScript gives for free (an assignment is an
+    -- expression). Answering `None` here made `Ref.modify` return `None`.
+    pure ("(" <> r <> ")[0]")
 
   -- Anything else evaluates to an `Effect a` value, which is a thunk: force it.
   _ -> do

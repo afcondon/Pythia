@@ -34,6 +34,24 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# The JavaScript reference is whatever `purs` emits, so the compiler's version
+# is part of the gate. purs 0.15.17 changed what `zshr` compiles to, and for a
+# week this gate was green in CI (0.15.15, from npm) and red in the repo's own
+# dev shell (0.15.17, from Nix) with nothing in the repo saying which was
+# meant. bin/purs-pin says. Any other compiler is not the gate this repo
+# vouches for, so nothing is run and nothing is reported green.
+purs_pin="$(head -1 bin/purs-pin)"
+purs_have="$(purs --version 2>/dev/null | awk '{print $1}')"
+if [[ "$purs_have" != "$purs_pin" ]]; then
+  echo "NOT RUN — purs on PATH is ${purs_have:-missing}, and the gate is defined for $purs_pin (bin/purs-pin)."
+  if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    echo "::error title=Conformance NOT RUN::purs ${purs_have:-missing} is not the pinned $purs_pin."
+  fi
+  exit 1
+fi
+
+not_run=()
+
 echo "==> building purepy (stack)"
 stack build
 
@@ -67,6 +85,7 @@ fi
 if [[ -z "$opt_why" ]]; then
   ( cd backend-py && ./run_conformance.sh --skip-purepy )
 else
+  not_run+=("the optimizer lane")
   echo "    NOT RUN — $opt_why."
   echo "    To run it: git -C $opt_dir checkout $opt_pin (see backend-py/README.md)."
   if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
@@ -109,4 +128,10 @@ echo "==> performance canary (perf)"
   python3 run_perf.py --gate-drift
 )
 
-echo "==> conformance lane GREEN"
+# GREEN is said only of what ran. A lane that was NOT RUN is named beside it,
+# so that the last line of the log cannot be read as vouching for it.
+if (( ${#not_run[@]} )); then
+  echo "==> conformance: the lanes that ran are GREEN; NOT RUN: $(IFS=,; echo "${not_run[*]}")"
+else
+  echo "==> conformance lane GREEN"
+fi

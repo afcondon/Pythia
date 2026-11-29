@@ -46,16 +46,35 @@ TEST_LINE = re.compile(r"^TEST ([^:]+): (.*)$")
 
 
 def parse_output(stdout):
-    """-> (tests {name: value}, order [name], other [non-TEST lines])"""
+    """-> (tests {name: value}, order [name], other [non-TEST lines])
+
+    A name printed twice keeps its first value, and the repeat is left in
+    `order` so that `duplicates` can report it. The dict used to keep the LAST
+    value, so a module that printed a wrong value and then a right one under
+    the same name passed.
+    """
     tests, order, other = {}, [], []
-    for line in (stdout or "").splitlines():
+    # Split on "\n" only. `str.splitlines` also breaks on \x85, \x1c to \x1e
+    # and the Unicode line and paragraph separators, so a value holding one
+    # was cut short.
+    for line in (stdout or "").split("\n"):
         m = TEST_LINE.match(line)
         if m:
-            tests[m.group(1)] = m.group(2)
+            tests.setdefault(m.group(1), m.group(2))
             order.append(m.group(1))
         else:
             other.append(line)
     return tests, order, other
+
+
+def duplicates(order):
+    """Test names that appear more than once, in first-seen order."""
+    seen, twice = set(), []
+    for name in order:
+        if name in seen and name not in twice:
+            twice.append(name)
+        seen.add(name)
+    return twice
 
 
 class Verdict:
@@ -123,8 +142,16 @@ class Ledger:
     def judge(self, module, js_stdout, be_stdout):
         v = Verdict(module)
         js, js_order, js_other = parse_output(js_stdout)
-        be, _, be_other = parse_output(be_stdout)
-        for name in js_order:
+        be, be_order, be_other = parse_output(be_stdout)
+        # A test name is a key: one value per name, on each side. Two lines
+        # under one name cannot both be judged, so neither is trusted.
+        for side, order in (("js", js_order), (self.backend, be_order)):
+            twice = duplicates(order)
+            if twice:
+                v.structure.append(f"test names printed more than once on {side}: {twice}")
+        if not js_order:
+            v.structure.append("no TEST lines on js: nothing was compared")
+        for name in dict.fromkeys(js_order):
             jsv, bev = js[name], be.get(name)
             entry = self.entries.get((module, name))
             if entry is None:
