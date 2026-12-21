@@ -15,7 +15,7 @@ package:
     - purepy-python
 workspace:
   packageSet:
-    registry: 57.1.0
+    registry: 87.4.0
   extraPackages:
     purepy-python:
       path: ../python-ffi
