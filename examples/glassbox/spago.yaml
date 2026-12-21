@@ -15,11 +15,8 @@ workspace:
     # Pinned to a commit, from the public repo, so this example builds from a
     # fresh clone with nothing beside it. The same checkout supplies the
     # machines and the committed vectors the run is compared with.
-    glassbox:
-      git: https://github.com/afcondon/purescript-glassbox.git
-      ref: 31150a4595ed9953bce4054b291af1bac1d54844
-      subdir: core
+    glassbox: "0.1.0"
   packageSet:
-    registry: 80.8.0
+    registry: 87.4.0
   backend:
     cmd: "true"
