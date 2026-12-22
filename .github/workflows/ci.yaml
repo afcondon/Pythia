@@ -87,7 +87,10 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          # The conformance kit's judge needs 3.11 or later (tomllib). This is
+          # also the Python the generated code runs on, so it is pinned to the
+          # minor the local gate runs.
+          python-version: "3.13"
 
       # The optimizer lane (backend-py) compiles against
       # purescript-backend-optimizer as a sibling checkout, pinned in
@@ -97,8 +100,6 @@ jobs:
         run: |
           git clone -q https://github.com/aristanetworks/purescript-backend-optimizer.git ../purescript-backend-optimizer
           git -C ../purescript-backend-optimizer checkout -q "$(head -1 bin/optimizer-pin)"
-          # backend-py/run_conformance.sh is a zsh script.
-          command -v zsh >/dev/null || sudo apt-get install -y -qq zsh
 
       - name: Conformance lane
         # The perf drift gate runs only on a machine with its own baseline
