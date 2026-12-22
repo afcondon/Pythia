@@ -20,8 +20,8 @@ the family's verb matrix).
 **Held to the JavaScript backend on a shared corpus.** Run the gate for the
 figure (`bin/conformance.sh`, with the `purs` named in `bin/purs-pin`); do not
 quote one from here, because it moves with the corpus. On 22 December 2026,
-under purs 0.15.17: 1039 of 1059 tests byte-identical, 20 ledgered divergences
-with both values checked, none failing; the optimizer lane 28 of 28 modules.
+under purs 0.15.17: 1047 of 1075 tests byte-identical, 28 ledgered divergences
+with both values checked, none failing; the optimizer lane 29 of 29 modules.
 
 **Held to a library's own table as well.** Glassbox's unmodified core,
 compiled by `purepy`, regenerates every one of Glassbox's committed
@@ -29,17 +29,16 @@ conformance vector files byte for byte as Node wrote them
 (`examples/glassbox`, a lane of the gate;
 [ADR-0005](docs/design-decisions/0005-foreign-object-and-json.md)).
 
-The corpus began as one shared with Jurist and Gnomon and is no longer
-identical across the three. Against Jurist, Pythia has `Names` and
-`DeepTailCalls`, nine more tests in `ForeignObjects`, six on NaN in `Numbers`,
-one in `Effects` and nineteen on rounding in `Formatting`.
+The corpus is shared with Jurist and Gnomon. On 22 December 2026 the modules
+here were byte-identical to Jurist's (its branch
+`harness/formatting-and-corpus`); Gnomon's has not been brought level.
 
 What the corpus vouches for is narrower than "conformant" suggests. Two
 independent reviews in November 2026 (`docs/reviews/`) wrote small legal
 programs that gave wrong answers or crashed, none of them in the corpus;
 `docs/reviews/TRIAGE-2026-11-29.md` lists them and what was done.
 
-The ledger (`test-suite/divergences.json`) has five causes:
+The ledger (`test-suite/divergences.json`) has eight causes:
 
 - `INT32-WRAP` — JS wraps every Int operation to int32 (`|0`); Python ints
   are arbitrary precision. The JS values are the overflowed ones.
@@ -50,6 +49,13 @@ The ledger (`test-suite/divergences.json`) has five causes:
   Python has one only once an exception is raised.
 - `RECORD-ORDER` — one entry: the key order of a record seen as a
   `Foreign.Object` after a record update (ADR-0005).
+- `INHERITED-NAME` — JS finds `"toString"` and its like in every
+  `Foreign.Object`, because they are inherited; here an object has only its
+  own keys (ADR-0005).
+- `NULL-STOP` — a `Foreign.Object.foldMaybe` whose accumulator becomes `null`
+  stops there on JS and loses the null; here it runs on (ADR-0005).
+- `COLLATION` — `localeCompare` is ICU's collation in V8 and code point order
+  here.
 - `NAN-ORD-SPECIALISED` — one entry, on the optimizer lane only: a NaN
   compared through an `Ord` dictionary that the optimizer has resolved.
 

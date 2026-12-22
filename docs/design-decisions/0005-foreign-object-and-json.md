@@ -116,6 +116,12 @@ The question the brief asked has an answer in two parts.
   recursion limit and the parser reports failure; the printer is recursive
   and will raise at about the same depth. V8's limits are elsewhere. 3,000
   levels agree.
+
+  > **Note (2026-12-22):** two of these were stated here and reached by no
+  > test. `Test.ReferenceEdges`, shared with Jurist, now reaches both on both
+  > lanes: inherited names (ledger cause `INHERITED-NAME`), which also show in
+  > `fromFoldableWith`, and a fold whose accumulator becomes null
+  > (`NULL-STOP`), which needs only `Data.Nullable` and no JSON.
 - **The strictness of the parser is CPython's C scanner's.** The pure-Python
   fallback that `json` uses when the accelerator is missing accepts a few
   malformed `\u` escapes. CPython ships the accelerator; PyPy would need
