@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "backend": "python",
- "note": "Every deliberate divergence from the JS reference, with both values. Judged by ledger.py in every lane: a ledgered test passes only if both values are exactly these, and an entry that stops being true is reported STALE. An entry's `lanes` map gives a lane-specific backend value where an optimizer lane differs from the oracle lane; a value equal to `js` means that lane is identical.",
+ "note": "Every deliberate divergence from the JS reference, with both values. Judged by ledger.py in every lane: a ledgered test passes only if both values are exactly these, an entry that stops being needed is reported STALE, and one whose test did not run UNEXERCISED. An entry's `lanes` map gives a lane-specific backend value where an optimizer lane differs from the oracle lane; a value equal to `js` means that lane is identical.",
  "causes": {
   "INT32-WRAP": "JS wraps every Int operation to int32 (`|0`); this backend runs wider integer arithmetic, so the JS values are the OVERFLOWED ones. `topInt`/`bottomInt` are foreign imports copied from JS while the arithmetic underneath is wider; Gate C9 / review X8 settles it.",
   "ASTRAL": "JS counts UTF-16 code units; this backend counts codepoints. Identical for BMP text.",

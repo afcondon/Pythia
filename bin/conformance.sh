@@ -37,6 +37,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# The judge first. A hole in it makes every lane below green for nothing, and
+# this needs no compiler and takes a moment.
+echo "==> the judge's own negative controls (test-suite/test_ledger.py)"
+python3 test-suite/test_ledger.py
+
 # The JavaScript reference is whatever `purs` emits, so the compiler's version
 # is part of the gate. purs 0.15.17 changed what `zshr` compiles to, and for a
 # week this gate was green in CI (0.15.15, from npm) and red in the repo's own

@@ -253,6 +253,10 @@ library needs laws there.
 - `bin/conformance.sh`: the gate.
 - `cd test-suite && python3 run_tests.py`; add `--skip-build` to reuse the
   build.
+- `python3 test-suite/test_ledger.py`: the judge's own negative controls, one
+  for each hole found in it. A change to `ledger.py` or `run_tests.py` adds
+  one that the old judge passes. `ledger.py` is byte-identical to Jurist's;
+  change both together.
 - `perf/` and `perf-seam/run_seam.py`: the canaries.
 
 The toolchain comes from Nix via `.envrc`. Run `stack` inside that shell.
