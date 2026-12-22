@@ -118,7 +118,7 @@ def build():
     if r.returncode != 0:
         sys.stderr.write(r.stdout + r.stderr)
         sys.exit(f"purepy failed ({r.returncode})")
-    for line in r.stdout.splitlines():
+    for line in (r.stdout + r.stderr).splitlines():
         if "Warning" in line:
             print("  " + line, file=sys.stderr)
 

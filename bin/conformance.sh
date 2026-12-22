@@ -22,6 +22,9 @@
 #   5. GLASSBOX — a library's own conformance table (examples/glassbox):
 #      Glassbox's unmodified core, compiled by the oracle, must regenerate
 #      the vectors Node generated, byte for byte.
+#   6. FOREIGN FILES — where a user's or a library's own Python foreign is
+#      found (conformance/foreign-files, ADR-0006). The corpus is FFI-free, so
+#      lane 1 only ever reaches the built-in shims.
 #   4. The NO-FORK check — backend-py must not carry its own copy of the
 #      runtime or of any foreign shim. Gnomon kept two Go runtimes, they
 #      diverged by two symbols, and only a red CI found it; the cheap gate is
@@ -99,6 +102,15 @@ else
   if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
     echo "::warning title=Optimizer lane NOT RUN::backend-py was not tested: $opt_why. Nothing here vouches for the optimizer lane."
   fi
+fi
+
+echo "==> foreign files: beside the module, in ffi-py/, in a library, missing (conformance/foreign-files)"
+# Through the optimizer lane as well, wherever that lane ran just above.
+if [[ -z "$opt_why" ]]; then
+  conformance/foreign-files/run.py --backend-py
+else
+  conformance/foreign-files/run.py
+  not_run+=("the foreign files through the optimizer lane")
 fi
 
 echo "==> no-fork check: backend-py owns no runtime and no foreign shims"
