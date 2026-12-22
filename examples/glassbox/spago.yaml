@@ -12,9 +12,9 @@ package:
     - prelude
 workspace:
   extraPackages:
-    # Pinned to a commit, from the public repo, so this example builds from a
-    # fresh clone with nothing beside it. The same checkout supplies the
-    # machines and the committed vectors the run is compared with.
+    # From the registry, which carries only the code. run.sh takes the machines
+    # and the committed vectors from Glassbox's repository, at this version's
+    # tag, so moving this moves both.
     glassbox: "0.1.0"
   packageSet:
     registry: 87.4.0

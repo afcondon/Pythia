@@ -19,34 +19,35 @@ the family's verb matrix).
 
 **Held to the JavaScript backend on a shared corpus.** Run the gate for the
 figure (`bin/conformance.sh`, with the `purs` named in `bin/purs-pin`); do not
-quote one from here, because it moves with the corpus. On 29 November 2026,
-under purs 0.15.17: 1019 of 1040 tests byte-identical, 21 ledgered divergences
+quote one from here, because it moves with the corpus. On 22 December 2026,
+under purs 0.15.17: 1039 of 1059 tests byte-identical, 20 ledgered divergences
 with both values checked, none failing; the optimizer lane 28 of 28 modules.
 
 **Held to a library's own table as well.** Glassbox's unmodified core,
-compiled by `purepy`, regenerates all eight of Glassbox's committed
+compiled by `purepy`, regenerates every one of Glassbox's committed
 conformance vector files byte for byte as Node wrote them
 (`examples/glassbox`, a lane of the gate;
 [ADR-0005](docs/design-decisions/0005-foreign-object-and-json.md)).
 
 The corpus began as one shared with Jurist and Gnomon and is no longer
-identical across the three. Pythia has `Names`, `AliasImports` and
-`DeepTailCalls`, nine more tests in `ForeignObjects` and six on NaN in
-`Numbers`, none of which the others have yet.
+identical across the three. Against Jurist, Pythia has `Names` and
+`DeepTailCalls`, nine more tests in `ForeignObjects`, six on NaN in `Numbers`,
+one in `Effects` and nineteen on rounding in `Formatting`.
 
 What the corpus vouches for is narrower than "conformant" suggests. Two
 independent reviews in November 2026 (`docs/reviews/`) wrote small legal
 programs that gave wrong answers or crashed, none of them in the corpus;
 `docs/reviews/TRIAGE-2026-11-29.md` lists them and what was done.
 
-The ledger (`test-suite/divergences.json`) has six causes:
+The ledger (`test-suite/divergences.json`) has five causes:
 
 - `INT32-WRAP` — JS wraps every Int operation to int32 (`|0`); Python ints
   are arbitrary precision. The JS values are the overflowed ones.
 - `ASTRAL` — JS counts UTF-16 code units; Python strings are
   codepoint sequences. Identical for BMP text. (Full background:
   `docs/UTF16-STRING-AUDIT.md`.)
-- `REM-ZERO` and `STACK` — one entry each.
+- `STACK` — one entry: JS captures a stack when an `Error` is constructed;
+  Python has one only once an exception is raised.
 - `RECORD-ORDER` — one entry: the key order of a record seen as a
   `Foreign.Object` after a record update (ADR-0005).
 - `NAN-ORD-SPECIALISED` — one entry, on the optimizer lane only: a NaN
