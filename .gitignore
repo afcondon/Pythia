@@ -50,3 +50,6 @@ perf-seam/output/
 perf-seam/output-py/
 perf-seam/.spago/
 perf-seam/.venv
+
+# the conformance kit this repository is held to (bin/kit)
+.conformance-kit/

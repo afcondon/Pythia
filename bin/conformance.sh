@@ -40,13 +40,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# The corpus, the reference and the judge are the conformance kit's, at the
+# commit in bin/kit-pin. Without it there is no gate, so no kit is a failure
+# and not a NOT RUN.
+echo "==> the conformance kit (bin/kit)"
+kit="$(bin/kit)"
+
 # The judge first. A hole in it makes every lane below green for nothing, and
 # this needs no compiler and takes a moment.
-echo "==> the judge's own negative controls (test-suite/test_ledger.py)"
-python3 test-suite/test_ledger.py
+echo "==> the judge's own negative controls"
+python3 "$kit/judge/test_judge.py"
 
-# The JavaScript reference is whatever `purs` emits, so the compiler's version
-# is part of the gate. purs 0.15.17 changed what `zshr` compiles to, and for a
+# CoreFn is whatever `purs` emits, and so was the kit's JavaScript reference,
+# so the compiler's version is part of the gate. purs 0.15.17 changed what `zshr` compiles to, and for a
 # week this gate was green in CI (0.15.15, from npm) and red in the repo's own
 # dev shell (0.15.17, from Nix) with nothing in the repo saying which was
 # meant. bin/purs-pin says. Any other compiler is not the gate this repo
@@ -66,19 +72,12 @@ not_run=()
 echo "==> building purepy (stack)"
 stack build
 
-echo "==> differential suite (test-suite)"
-(
-  cd test-suite
-  python3 run_tests.py
-)
-
 echo "==> companion-library laws (companion/laws)"
 out="$(./companion/laws/run.sh)"
 grep -q "ALL LAWS HOLD" <<<"$out" \
   || { echo "$out"; echo "::error::companion-library laws failed"; exit 1; }
 echo "    $(grep -c '^ok   ' <<<"$out") laws hold"
 
-echo "==> optimizer lane: backend-py over the shared corpus"
 # The optimizer is a sibling checkout, PINNED to the commit in
 # bin/optimizer-pin. Unpinned, upstream b8d96a9 (2026-07-24) changed an API
 # backend-py uses and the lane broke without anyone changing this repo
@@ -93,11 +92,18 @@ if [[ ! -d "$opt_dir" ]]; then
 elif [[ "$(git -C "$opt_dir" rev-parse HEAD)" != "$opt_pin" ]]; then
   opt_why="$opt_dir is at $(git -C "$opt_dir" rev-parse --short HEAD), not the pinned ${opt_pin:0:7} (bin/optimizer-pin)"
 fi
+lanes=(--lane purepy)
 if [[ -z "$opt_why" ]]; then
-  ( cd backend-py && ./run_conformance.sh --skip-purepy )
-else
+  lanes+=(--lane backend-py)
+fi
+
+# Both lanes are in test-suite/adapter.toml; the ledger is ours, beside it.
+echo "==> differential suite: the kit's corpus, on both lanes (test-suite)"
+python3 "$kit/judge/run.py" --adapter test-suite/adapter.toml "${lanes[@]}"
+
+if [[ -n "$opt_why" ]]; then
   not_run+=("the optimizer lane")
-  echo "    NOT RUN — $opt_why."
+  echo "    backend-py NOT RUN — $opt_why."
   echo "    To run it: git -C $opt_dir checkout $opt_pin (see backend-py/README.md)."
   if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
     echo "::warning title=Optimizer lane NOT RUN::backend-py was not tested: $opt_why. Nothing here vouches for the optimizer lane."

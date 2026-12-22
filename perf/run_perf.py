@@ -328,7 +328,7 @@ BACKEND_PY = HERE.parent / "backend-py"
 
 def stage_backend_py():
     """Emit Bench.Main through backend-py into a scratch directory, exactly as
-    backend-py/run_conformance.sh does. -> (command, None) or (None, why)."""
+    test-suite/run-backend-py.sh does. -> (command, None) or (None, why)."""
     if not OPTIMIZER.is_dir():
         return None, (f"../{OPTIMIZER.name} is not checked out beside this "
                       "repo, so the optimizer lane has no compiler")
