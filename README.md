@@ -24,7 +24,7 @@ under purs 0.15.17: 1019 of 1040 tests byte-identical, 21 ledgered divergences
 with both values checked, none failing; the optimizer lane 28 of 28 modules.
 
 **Held to a library's own table as well.** Glassbox's unmodified core,
-compiled by `purepy`, regenerates all eight of Glassbox's committed
+compiled by `purepy`, regenerates every one of Glassbox's committed
 conformance vector files byte for byte as Node wrote them
 (`examples/glassbox`, a lane of the gate;
 [ADR-0005](docs/design-decisions/0005-foreign-object-and-json.md)).

@@ -31,7 +31,7 @@
 # backend does not supply. That is the portability index
 # (../purescript-julia/bin/portability-index.py).
 #
-# Prereqs on PATH: stack, purs, spago, node, python3.
+# Prereqs on PATH: stack, purs, spago, node, git, python3.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -108,9 +108,16 @@ echo "    none, as required"
 echo "==> Glassbox's conformance vectors, regenerated on Python (examples/glassbox)"
 # A real library's own claim, not a test we wrote: Glassbox's unmodified core
 # is compiled by purepy and must regenerate every committed vector file byte
-# for byte as Node wrote it. It fetches Glassbox at the commit pinned in
-# examples/glassbox/spago.yaml. See ADR-0005.
-examples/glassbox/run.sh | tail -n 12
+# for byte as Node wrote it. The code comes from the registry and the vectors
+# from Glassbox's repository at the same version's tag, so this needs git, and
+# the network the first time. See ADR-0005.
+glassbox=0
+examples/glassbox/run.sh | tail -n 12 || glassbox="${PIPESTATUS[0]}"
+case "$glassbox" in
+  0) ;;
+  77) not_run+=("Glassbox's vectors") ;;   # run.sh has said why
+  *) echo "::error::Glassbox's conformance vectors failed"; exit 1 ;;
+esac
 
 echo "==> performance canary (perf)"
 # Gates on CHECKSUMS — the shapes must compute the same answers on both

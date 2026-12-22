@@ -20,16 +20,21 @@ with the committed one. They must be byte-identical.
 ./run.sh          # inside the repo's Nix shell; also a lane of bin/conformance.sh
 ```
 
-On 29 November 2026, at Glassbox `31150a4`: eight machines, eight files,
-all identical. The run takes about half a second.
+On 22 December 2026, at Glassbox 0.1.0: ten machines, ten files, all
+identical. (On 29 November, at commit `31150a4`: eight of eight.) The first run
+needs the network, to clone Glassbox's repository.
 
 ## What is whose
 
 - **Glassbox's core** (`Glassbox.Codec.JSON`, `Glassbox.Run`,
   `Glassbox.Conformance`): the decoder, the runtime and the table. All
-  PureScript, no foreign imports, taken from the public repo at the commit
-  pinned in `spago.yaml`. The same checkout supplies the machines and the
-  vectors the run is compared with.
+  PureScript, no foreign imports, taken from the registry at the version in
+  `spago.yaml`.
+- **The machines and the reference vectors**: Glassbox's too, but the registry
+  package carries only code. `run.sh` reads the version `spago.lock` resolved
+  and clones Glassbox's repository at that version's tag, so the data is always
+  of the same version as the core. A missing tag fails the run; there is no
+  fallback to a branch.
 - **`src/Main.purs`**: reads each machine, calls `suiteFor` and
   `printSuite`, writes the result. Twenty lines.
 - **`ffi-py/Main_foreign.py`**: this program's only foreign code: list a
