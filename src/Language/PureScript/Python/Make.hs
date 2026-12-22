@@ -19,7 +19,7 @@ module Language.PureScript.Python.Make
 
 import Prelude
 
-import Control.Monad (forM, forM_, unless, when)
+import Control.Monad (filterM, forM, forM_, unless, when)
 import Data.Aeson (decodeFileStrict)
 import Data.Aeson.Types (parseMaybe)
 import Data.List (find)
@@ -29,8 +29,10 @@ import qualified Data.Set as Set
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
 import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist, copyFile)
-import System.FilePath ((</>), takeFileName)
+import System.Exit (exitFailure)
+import System.FilePath ((</>), dropExtension, takeFileName)
 import System.FilePath.Glob (glob)
+import System.IO (hPutStrLn, stderr)
 
 import qualified Language.PureScript as P
 import qualified Language.PureScript.CoreFn as CoreFn
@@ -77,25 +79,32 @@ compile opts = do
       TIO.writeFile outFile (moduleFile known cfModule)
       putStrLn $ "Compiled: " ++ T.unpack (pyModuleName mn)
 
-    -- Runtime + built-in FFI shims; user shims (ffi-py/) copied last so they win
+    -- Foreigns, each step overwriting the one before: the built-in shims,
+    -- then ffi-py/, then the file beside each module (ADR-0006).
     generateRuntime (outputDir opts)
     forM_ builtinForeigns $ \(name, content) ->
       TIO.writeFile (outputDir opts </> name) content
-    copyUserForeigns (outputDir opts)
+    copyFfiDirectory (outputDir opts)
+    forM_ mods (copyForeignBeside (outputDir opts))
 
-    -- Warn about reachable modules with foreign imports but no shim on disk
+    -- A reachable module whose foreign nothing supplies. Every generated
+    -- module imports its foreign file, so under a Main this is a certain
+    -- ModuleNotFoundError at start-up, and it is an error here instead. With
+    -- no Main there is no telling what a program will reach: a warning.
     let mainMod = find (\m -> CoreFn.moduleName m == P.ModuleName "Main") mods
-        ordered = loadOrder mods mainMod
         byName = Map.fromList [(CoreFn.moduleName m, m) | m <- mods]
-    forM_ ordered $ \mn ->
-      forM_ (Map.lookup mn byName) $ \m ->
-        unless (null (CoreFn.moduleForeign m)) $ do
-          let shim = outputDir opts </> pyForeignFileName mn
-          exists <- doesFileExist shim
-          unless exists $
-            putStrLn $ "Warning: " ++ T.unpack (pyModuleName mn)
-                     ++ " has foreign imports but no " ++ takeFileName shim
-                     ++ " - provide one in ffi-py/"
+        reachable = catMaybes [ Map.lookup mn byName | mn <- loadOrder mods mainMod ]
+    missing <- filterM (fmap not . foreignSupplied) reachable
+    let severity = maybe "Warning: " (const "Error: ") mainMod
+    forM_ missing $ \m -> do
+      let P.ModuleName name = CoreFn.moduleName m
+      hPutStrLn stderr $ severity ++ T.unpack name
+        ++ " has foreign imports and no Python file for them. Looked for "
+        ++ foreignBeside m ++ " and " ++ foreignInFfiDirectory m
+        ++ ", from the directory purepy was run in."
+    case mainMod of
+      Just _ | not (null missing) -> exitFailure
+      _ -> pure ()
 
     -- Entry point. Named __main__.py (run with `python3 OUTPUT_DIR`):
     -- a file named main.py would OVERWRITE the module file of a
@@ -155,7 +164,7 @@ dedupe = go Set.empty
 
 -- | Topologically-ordered module list (dependencies first). When a Main
 -- module exists, restrict to its transitive closure; otherwise load
--- everything. (Used only for the foreign-shim warnings - Python needs
+-- everything. (Used only to find foreigns nothing supplies - Python needs
 -- no loader.)
 loadOrder :: [CoreFn.Module CoreFn.Ann] -> Maybe (CoreFn.Module CoreFn.Ann) -> [P.ModuleName]
 loadOrder mods mainMod =
@@ -179,16 +188,50 @@ loadOrder mods mainMod =
             in (visited', acc' ++ [mn])
   in snd (foldl visit (Set.empty, []) roots)
 
--- | Copy user-supplied FFI shims from ./ffi-py into the output directory
-copyUserForeigns :: FilePath -> IO ()
-copyUserForeigns outDir = do
-  let ffiDir = "ffi-py"
-  exists <- doesDirectoryExist ffiDir
+-- | Where a module's own foreign file is: beside its @.purs@, as purs finds
+-- @Foo.js@ beside @Foo.purs@. CoreFn records the source path relative to the
+-- directory purs ran in, so purepy has to run in the same one. For a
+-- dependency the path reaches into its sources
+-- (@.spago\/p\/\<package>\/src\/...@), which is how a library carries one.
+foreignBeside :: CoreFn.Module CoreFn.Ann -> FilePath
+foreignBeside m = dropExtension (CoreFn.modulePath m) <> ".py"
+
+-- | The older layout: one flat directory, always the taking program's.
+foreignInFfiDirectory :: CoreFn.Module CoreFn.Ann -> FilePath
+foreignInFfiDirectory m = ffiDirectory </> pyForeignFileName (CoreFn.moduleName m)
+
+ffiDirectory :: FilePath
+ffiDirectory = "ffi-py"
+
+-- | Copy ./ffi-py into the output directory: all of it, because it also holds
+-- helper files that are no module's foreign.
+copyFfiDirectory :: FilePath -> IO ()
+copyFfiDirectory outDir = do
+  exists <- doesDirectoryExist ffiDirectory
   when exists $ do
-    files <- glob (ffiDir </> "*.py")
+    files <- glob (ffiDirectory </> "*.py")
     forM_ files $ \f -> do
       copyFile f (outDir </> takeFileName f)
-      putStrLn $ "FFI (user): " ++ takeFileName f
+      putStrLn $ "FFI (user, ffi-py): " ++ takeFileName f
+
+-- | Copy the foreign file beside one module, if it has foreign imports and
+-- there is such a file, under the name the generated module imports.
+copyForeignBeside :: FilePath -> CoreFn.Module CoreFn.Ann -> IO ()
+copyForeignBeside outDir m = unless (null (CoreFn.moduleForeign m)) $ do
+  let beside = foreignBeside m
+  exists <- doesFileExist beside
+  when exists $ do
+    copyFile beside (outDir </> pyForeignFileName (CoreFn.moduleName m))
+    putStrLn $ "FFI (user, beside the module): " ++ beside
+
+-- | Whether anything supplies a module's foreigns. Asks the sources and never
+-- the output directory, which may hold a copy from an earlier build.
+foreignSupplied :: CoreFn.Module CoreFn.Ann -> IO Bool
+foreignSupplied m
+  | null (CoreFn.moduleForeign m) = pure True
+  | pyForeignFileName (CoreFn.moduleName m) `elem` map fst builtinForeigns = pure True
+  | otherwise = (||) <$> doesFileExist (foreignBeside m)
+                     <*> doesFileExist (foreignInFfiDirectory m)
 
 -- | Runtime support module
 generateRuntime :: FilePath -> IO ()

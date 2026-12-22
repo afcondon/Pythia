@@ -237,10 +237,13 @@ conformance suite" would claim coverage it doesn't have. Any new Python-only
 library needs laws there.
 
 **FFI.**
-- User foreigns are `<Module_Name>_foreign.py` files in `ffi-py/` at the
-  project root, defining the mangled foreign names. Pythia does **not** yet
-  support foreigns co-located with the `.purs`, as Jurist and Gnomon's
-  `backend-go` do. That is a gap against the family convention.
+- A user or library foreign is `Foo.py` beside `Foo.purs`, defining the
+  mangled foreign names; `ffi-py/<Module_Name>_foreign.py` at the project root
+  is the older layout and the fallback. Either replaces a built-in shim of the
+  same module, silently
+  ([ADR-0006](docs/design-decisions/0006-foreign-file-beside-the-module.md)).
+  A foreign that `Main` reaches and nothing supplies stops `purepy`.
+  `conformance/foreign-files/run.py` holds this.
 - The generated module imports those names by name, which doubles as an
   import-time signature check.
 - Coerce numpy scalars at the seam. `repr(np.float64(1e-7))` is not a float's

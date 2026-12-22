@@ -125,11 +125,16 @@ stack exec purepy -- output output-py
 python3 output-py
 ```
 
-User FFI: put `<Module_Name>_foreign.py` files in `ffi-py/` at the
-project root — they are copied into the output last, so they win over
-the built-in shims. Define the mangled foreign names (the generated
-module imports them by name, which doubles as an import-time signature
-canary).
+User FFI: put the Python foreign beside its `.purs` file, as `Foo.py` next
+to `Foo.purs`, the way purs finds `Foo.js`. A library's foreign then travels
+with the library. `ffi-py/<Module_Name>_foreign.py` at the project root is the
+older layout: it still works as a fallback, and is where helper files go.
+User files win over the built-in shims, core modules included
+([ADR-0006](docs/design-decisions/0006-foreign-file-beside-the-module.md)).
+Define the mangled foreign names (the generated module imports them by name,
+which doubles as an import-time signature canary). If `Main` reaches a module
+whose foreign file is in neither place and is not built in, `purepy` says where
+it looked and exits with status 1. Run it in the directory `purs` ran in.
 
 ## Conformance
 
@@ -148,6 +153,7 @@ per-backend divergence ledgers.
 - `src/`, `app/` — the compiler (Haskell; purejl-skeleton architecture)
 - `backend-py/` — the optimizer-consumer lane (PureScript; ADR-0003)
 - `test-suite/` — the differential conformance suite
+- `conformance/foreign-files/` — the lane that holds where foreigns are found
 - `docs/design-decisions/` — ADRs (family format)
 - `docs/` — design direction + carried-over analyses (UTF-16 audit,
   tailrec notes, Aff/asyncio design)

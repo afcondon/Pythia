@@ -57,6 +57,7 @@ place:
 | 0003 | [Two implementations: `purepy` the oracle, `backend-py` the optimizer consumer](0003-two-implementations.md) | Accepted |
 | 0004 | [Saturated calls and the purs inliner set](0004-saturated-calls-and-inliner.md) | Accepted (2026-10-27; supersedes the curried-call part of 0002) |
 | 0005 | [A `Foreign.Object` is a `dict`, listed in JavaScript's order; JSON is the backend's own printer over `json.loads`](0005-foreign-object-and-json.md) | Accepted |
+| 0006 | [A module's Python foreign sits beside its `.purs`](0006-foreign-file-beside-the-module.md) | Accepted |
 
 ## Scope
 

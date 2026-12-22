@@ -114,6 +114,7 @@ node run.mjs --corefn-dir ../test-suite/output --output-dir out --main Test.ADTs
 # the runtime and the foreigns come from the oracle lane
 cp ../test-suite/output-py/_purepy_runtime.py out/
 cp ../test-suite/output-py/*_foreign.py out/
+# and any helper file the program's own ffi-py/ holds under another name
 
 cd out && python3 entrypoint.py
 ```
