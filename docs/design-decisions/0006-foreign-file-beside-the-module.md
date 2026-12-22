@@ -85,5 +85,6 @@ stale copy.
   in both.
 - **`Foo_foreign.py` beside `Foo.purs`.** Rejected: `Foo.py` is what `purs`'s own
   `Foo.js` and Jurist's `Foo.jl` lead a reader to expect.
-- **Leaving a missing foreign a warning**, as Jurist does. Rejected: there is no
-  program for which it is not a failure, only a later one.
+- **Leaving a missing foreign a warning**, as Jurist did when this was written.
+  Rejected: there is no program for which it is not a failure, only a later
+  one. (Jurist took the same rule the same day; see its ADR-0002.)
