@@ -26,7 +26,7 @@ reference.
 ## Status
 
 ```
-26/26 green   (21 identical + 5 ledger-only)         ./run_conformance.sh   (2026-11-29, purs 0.15.17)
+26/26 green   (21 identical + 5 ledger-only)         the shared corpus      (2026-11-29, purs 0.15.17)
 343/347 = 98.8%   tests/purs/passing @ v0.15.15      purs-corpus/run_corpus.py
 ```
 
@@ -109,11 +109,11 @@ inlines two of those helpers away into plain self-loops that complete. See
 spago build
 
 # emit Python for a whole corefn output directory, pruned to one entry point
-node run.mjs --corefn-dir ../test-suite/output --output-dir out --main Test.ADTs
+node run.mjs --corefn-dir ../test-suite/.conformance/purepy/output --output-dir out --main Test.ADTs
 
 # the runtime and the foreigns come from the oracle lane
-cp ../test-suite/output-py/_purepy_runtime.py out/
-cp ../test-suite/output-py/*_foreign.py out/
+cp ../test-suite/.conformance/purepy/output-py/_purepy_runtime.py out/
+cp ../test-suite/.conformance/purepy/output-py/*_foreign.py out/
 # and any helper file the program's own ffi-py/ holds under another name
 
 cd out && python3 entrypoint.py
@@ -125,12 +125,12 @@ along with any module left empty.
 ## Conformance
 
 ```bash
-./run_conformance.sh                # builds purepy first, then this lane
-./run_conformance.sh --skip-purepy  # reuse ../test-suite/output-py
+cd ..
+python3 "$(bin/kit)/judge/run.py" --adapter test-suite/adapter.toml --lane backend-py
 ```
 
-The `Test.*` corpus is shared with `purepy`, Jurist and Gnomon — one family
-conformance kit, per-backend divergence ledgers.
+`purepy` is built first, for the runtime and the foreigns. The corpus and the
+judge are the conformance kit's; the divergence ledger is ours.
 
 ## Layout
 

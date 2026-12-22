@@ -100,22 +100,27 @@ harness fix and a performance win compete, fix the harness, then re-measure
 the win through it.
 
 - **The JavaScript backend is the reference.** The shared `Test.*` corpus
-  (byte-identical in both repos, FFI-free) is compiled once, run on JS and
-  on this backend, and diffed line for line, including the lines that are
-  not `TEST` results. A line passes if it is byte-identical, or if it
-  matches a ledger entry exactly.
+  (FFI-free) is run on this backend and compared line for line, including the
+  lines that are not `TEST` results, with what it prints on stock `purs` and
+  Node. A line passes if it is byte-identical, or if it matches a ledger
+  entry exactly.
+- **The corpus, the reference values and the judge live in the conformance
+  kit**, `afcondon/purescript-backend-conformance`. Each backend takes it at
+  the commit in its own `bin/kit-pin` (`bin/kit` fetches it), and
+  `test-suite/adapter.toml` says how to build and run the corpus here. The
+  kit serves backends that are not ours too, so nothing about this family
+  goes into it.
 - **The divergence ledger** is the finite, enumerated list of deliberate
   differences. From the X3 harness work on (October 2026) it is
   `test-suite/divergences.json`. Each entry records the JS value, this
-  backend's value and a cause, and one judge (`test-suite/ledger.py`) serves
-  every lane:
+  backend's value and a cause, and one judge (the kit's) serves every lane:
   - **MISMATCH** when a value, on either side, moves off its recorded one;
   - **STALE** when an entry stops being needed, whichever side moved;
   - **UNEXERCISED** when an entry's test did not run.
 
-  All three fail the run. `ledger.py` is byte-identical in both repos and
-  has its own negative controls (`test-suite/test_ledger.py`), which the
-  gate runs first.
+  All three fail the run. `ledger.py` is no longer in the backend repos: a
+  change to the judge is made in the kit, with a negative control that the
+  old judge gets wrong. The gate runs those controls first.
 
   Causes include `INT32-WRAP` (JS wraps Int to 32 bits), `ASTRAL` (UTF-16
   code units against code points) and `STACK`.
@@ -147,15 +152,21 @@ the win through it.
   silently. If a lane cannot run somewhere, it must print **NOT RUN** and
   say why.
 - **Don't quote conformance figures from memory or from a README.** They
-  move with the corpus. Run the gate and quote its output.
+  move with the corpus. Run the gate and quote its output, with the kit
+  commit it prints: a claim that names no commit cannot be checked.
 - **Fix it in the family.** The backends share a skeleton, a corpus and a
   judge, so a bug in one is a question for the other. In October 2026 the
   same wrong `div` for negative divisors turned up in every member. In
   December 2026 each backend's extra tests found bugs in the other within
   a day: number formatting at ties in both, and reserved-word escaping and
-  `Ref.modify` in Jurist. So a new test goes into both corpora in the same
-  change. Fix the backend itself, never shim around it in a program that
-  uses it.
+  `Ref.modify` in Jurist. Fix the backend itself, never shim around it in a
+  program that uses it.
+- **A new test goes into the kit**, and is run on both backends before it is
+  merged there (`KIT=/path/to/kit bin/conformance.sh`). Each backend then
+  moves its pin in a change of its own, with the fix or the ledger entry the
+  test asks for. A backend that fails it stays green at its old pin, with an
+  issue that names the test. The kit never drops a test because a backend
+  fails it.
 
 ## How we work here
 
@@ -265,12 +276,9 @@ library needs laws there.
 **Commands:**
 - `stack build`
 - `bin/conformance.sh`: the gate.
-- `cd test-suite && python3 run_tests.py`; add `--skip-build` to reuse the
-  build.
-- `python3 test-suite/test_ledger.py`: the judge's own negative controls, one
-  for each hole found in it. A change to `ledger.py` or `run_tests.py` adds
-  one that the old judge passes. `ledger.py` is byte-identical to Jurist's;
-  change both together.
+- `python3 "$(bin/kit)/judge/run.py" --adapter test-suite/adapter.toml`: the
+  differential suite, both lanes. `--lane purepy` for one, `--skip-build` to
+  reuse the build, a module name to run only that.
 - `perf/` and `perf-seam/run_seam.py`: the canaries.
 
 The toolchain comes from Nix via `.envrc`. Run `stack` inside that shell.
@@ -286,8 +294,8 @@ CI pins GHC 9.8.4 to match `lts-23.18`.
   - `Number.max 1.0 NaN` gives 1.0 where JS gives NaN.
 
   Pythia#6 fixes both. When you touch a shim, test it against the JS foreign
-  on edge inputs, and put the case in the shared corpus so the siblings
-  face it too.
+  on edge inputs, and put the case in the kit's corpus so that Jurist faces
+  it too.
 - The optimizer lane takes `purescript-backend-optimizer` as a sibling
   checkout at the commit in `bin/optimizer-pin` (`4810dc0`; upstream
   `b8d96a9` broke the lane). At any other commit the lane prints **NOT RUN**

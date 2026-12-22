@@ -21,7 +21,8 @@ the family's verb matrix).
 figure (`bin/conformance.sh`, with the `purs` named in `bin/purs-pin`); do not
 quote one from here, because it moves with the corpus. On 22 December 2026,
 under purs 0.15.17: 1047 of 1075 tests byte-identical, 28 ledgered divergences
-with both values checked, none failing; the optimizer lane 29 of 29 modules.
+with both values checked, none failing, and 1046 and 29 on the optimizer lane
+(conformance kit `e668a79`).
 
 **Held to a library's own table as well.** Glassbox's unmodified core,
 compiled by `purepy`, regenerates every one of Glassbox's committed
@@ -29,9 +30,9 @@ conformance vector files byte for byte as Node wrote them
 (`examples/glassbox`, a lane of the gate;
 [ADR-0005](docs/design-decisions/0005-foreign-object-and-json.md)).
 
-The corpus is shared with Jurist and Gnomon. On 22 December 2026 the modules
-here were byte-identical to Jurist's (its branch
-`harness/formatting-and-corpus`); Gnomon's has not been brought level.
+The corpus is not ours alone. It, JavaScript's answers and the judge are in the
+[conformance kit](https://github.com/afcondon/purescript-backend-conformance),
+which Jurist takes too, each at the commit in its own `bin/kit-pin`.
 
 What the corpus vouches for is narrower than "conformant" suggests. Two
 independent reviews in November 2026 (`docs/reviews/`) wrote small legal
@@ -139,20 +140,19 @@ it looked and exits with status 1. Run it in the directory `purs` ran in.
 ## Conformance
 
 ```bash
-cd test-suite
-python3 run_tests.py          # spago build + purs corefn,js + purepy + diff
-python3 run_tests.py --skip-build
+python3 "$(bin/kit)/judge/run.py" --adapter test-suite/adapter.toml
 ```
 
-The `Test.*` corpus is shared with Jurist
-(`../purescript-julia/test-suite/src`) — one family conformance kit,
-per-backend divergence ledgers.
+`bin/kit` fetches the conformance kit at the commit in `bin/kit-pin`. Its judge
+builds and runs the corpus as `test-suite/adapter.toml` says, on both lanes
+(`--lane purepy` for one, `--skip-build` to reuse the build), and holds the
+result to our ledger.
 
 ## Repository layout
 
 - `src/`, `app/` — the compiler (Haskell; purejl-skeleton architecture)
 - `backend-py/` — the optimizer-consumer lane (PureScript; ADR-0003)
-- `test-suite/` — the differential conformance suite
+- `test-suite/` — the conformance kit's adapter, and our divergence ledger
 - `conformance/foreign-files/` — the lane that holds where foreigns are found
 - `docs/design-decisions/` — ADRs (family format)
 - `docs/` — design direction + carried-over analyses (UTF-16 audit,

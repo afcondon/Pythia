@@ -119,6 +119,10 @@ neither has CPython's ~200-deep paren-nesting limit forcing it.
 
 ## Verification
 
+> **Note, 2026-12-22.** The corpus and its runner have left this repo for the
+> conformance kit (`bin/kit-pin`). The two modules below are in its
+> `corpus/src/Test/`.
+
 - `test-suite/src/Test/RecursiveBindings.purs` — all four shapes above.
   `sumTree` returns 6, matching Node; it raised `UnboundLocalError` before.
 - `test-suite/src/Test/OrderedCollections.purs` — **new**, 40 assertions over

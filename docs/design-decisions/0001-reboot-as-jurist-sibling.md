@@ -93,6 +93,10 @@ repo.** Concretely:
 > modules (e.g. `ModuleNotFoundError: control_extend_foreign` — it emits
 > imports for foreign modules it never provides; only `Test.Uncurried` runs).
 > The salvage option was weaker than it looked when this record was written.
+>
+> _(2026-12-22: the corpus and the runner have left `test-suite/` for the
+> conformance kit, which both backends take at a pinned commit; see the note of
+> that date in [0003](0003-two-implementations.md).)_
 
 > **Progress (2026-06-11, same session): corpus parity reached.** The new
 > compiler (purejl skeleton: `Make`/`CodeGen`/`Common`/`Foreigns`, ~2k
