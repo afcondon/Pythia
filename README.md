@@ -39,14 +39,15 @@ independent reviews in November 2026 (`docs/reviews/`) wrote small legal
 programs that gave wrong answers or crashed, none of them in the corpus;
 `docs/reviews/TRIAGE-2026-11-29.md` lists them and what was done.
 
-The ledger (`test-suite/divergences.json`) has six causes:
+The ledger (`test-suite/divergences.json`) has five causes:
 
 - `INT32-WRAP` — JS wraps every Int operation to int32 (`|0`); Python ints
   are arbitrary precision. The JS values are the overflowed ones.
 - `ASTRAL` — JS counts UTF-16 code units; Python strings are
   codepoint sequences. Identical for BMP text. (Full background:
   `docs/UTF16-STRING-AUDIT.md`.)
-- `REM-ZERO` and `STACK` — one entry each.
+- `STACK` — one entry: JS captures a stack when an `Error` is constructed;
+  Python has one only once an exception is raised.
 - `RECORD-ORDER` — one entry: the key order of a record seen as a
   `Foreign.Object` after a record update (ADR-0005).
 - `NAN-ORD-SPECIALISED` — one entry, on the optimizer lane only: a NaN
