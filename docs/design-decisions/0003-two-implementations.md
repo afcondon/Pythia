@@ -43,6 +43,18 @@ Three properties make it worth having two:
 itself. Running both lanes over the same corpus and diffing them is what makes
 "conformant" a checkable claim rather than a hope.
 
+> **Note, 2026-12-22.** The lanes are not diffed against each other. Each is
+> diffed against JavaScript over the same corpus and judged by the same ledger.
+> The corpus, JavaScript's answers and the judge are now in a repository of
+> their own, the conformance kit
+> ([`purescript-backend-conformance`](https://github.com/afcondon/purescript-backend-conformance)),
+> which this repo takes at the commit in `bin/kit-pin`. The two lanes are
+> entries in `test-suite/adapter.toml`; `backend-py/run_conformance.sh`,
+> `run_tests.py`, `ledger.py`, `test_ledger.py` and `test-suite/src` are gone
+> from here, and `test-suite/divergences.json` stays, because a ledger is a
+> backend's own. A figure names the kit commit it was measured at. Jurist's
+> ADR-0004 has the same note at more length.
+
 **2. One runtime, shared, not forked.** `backend-py` emits one Python file per
 PureScript module using `purepy`'s own naming, so `_purepy_runtime.py` and every
 `<Module>_foreign.py` are produced by `purepy` and consumed unmodified. Neither

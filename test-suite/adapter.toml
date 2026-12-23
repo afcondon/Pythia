@@ -1,0 +1,25 @@
+# How the conformance kit builds and runs its corpus on this backend. The kit
+# (bin/kit) has the corpus, the reference and the judge; `judge/run.py --help`
+# there describes this file. divergences.json is ours: the ledger.
+schema = 1
+backend = "python"
+ledger = "divergences.json"
+
+# The reference implementation: the Haskell compiler, on raw CoreFn (ADR-0003).
+# Its build also compiles the corpus, once, for both lanes.
+[[lane]]
+name = "purepy"
+build = ["./build-purepy.sh", "{kit}", "{out}"]
+run = [
+  "python3", "-c",
+  "import importlib, sys; sys.path.insert(0, sys.argv[1]); importlib.import_module(sys.argv[2].replace('.', '_')).main()",
+  "{out}/output-py", "{module}",
+]
+
+# backend-py, on purescript-backend-optimizer's IR. It has no runtime and no
+# foreign shims of its own, and takes the ones purepy wrote.
+[[lane]]
+name = "backend-py"
+needs = ["purepy"]
+build = ["./build-backend-py.sh"]
+run = ["./run-backend-py.sh", "{work}/purepy", "{out}/{module}", "{module}"]

@@ -1,16 +1,15 @@
 {
  "schema": 1,
  "backend": "python",
- "note": "Every deliberate divergence from the JS reference, with both values. Judged by ledger.py in every lane: a ledgered test passes only if both values are exactly these, an entry that stops being needed is reported STALE, and one whose test did not run UNEXERCISED. An entry's `lanes` map gives a lane-specific backend value where an optimizer lane differs from the oracle lane; a value equal to `js` means that lane is identical.",
+ "note": "Every deliberate divergence from the JS reference, with both values. The conformance kit's judge (bin/kit) reads it in every lane: a ledgered test passes only if both values are exactly these, an entry that stops being needed is reported STALE, and one whose test did not run UNEXERCISED. An entry's `lanes` map gives a lane-specific backend value where an optimizer lane differs from the oracle lane; a value equal to `js` means that lane is identical. The kit's judge/causes.json defines the causes; the texts here only say how one shows in this backend.",
  "causes": {
-  "INT32-WRAP": "JS wraps every Int operation to int32 (`|0`); this backend runs wider integer arithmetic, so the JS values are the OVERFLOWED ones. `topInt`/`bottomInt` are foreign imports copied from JS while the arithmetic underneath is wider; Gate C9 / review X8 settles it.",
-  "ASTRAL": "JS counts UTF-16 code units; this backend counts codepoints. Identical for BMP text.",
-  "STACK": "JS captures a stack when an Error is constructed; this runtime has one only once an exception is raised (or, on Go, while panicking). `Maybe` is the honest type.",
-  "RECORD-ORDER": "A record coerced to a Foreign.Object shows its fields in an order JS does not define and the compiler's JS output happens to produce. After a record update that is: the unchanged fields in the order CoreFn lists them, then the updated ones. This backend copies the record and assigns, so the fields keep the order they were written in. Only `fromHomogeneous` and foreign code can see it (ADR-0005).",
-  "INHERITED-NAME": "JS looks a key up with `k in m`, which also finds what every object inherits from Object.prototype, so `member \"toString\"` is true of the empty object and `fromFoldableWith (+)` adds one to a function. An object here is a dict, which has only its own keys. An accident of the host, not reproduced (ADR-0005).",
-  "NULL-STOP": "`Foreign.Object.foldMaybe` marks an early stop with null on JS, so a step that answers `Just null` stops the fold and loses the null. Here Unit and null are both `None`, so null cannot be the mark: a private sentinel is, and the fold runs to the end as its type says (ADR-0005).",
-  "COLLATION": "`localeCompare` is the host's locale-aware collation on JS (ICU's tables, in V8). Python's standard library has only `locale.strcoll`, whose answer depends on the C library and on the locale the process was started in, so this backend compares code points: capitals before small letters, accented letters after z, and canonically equivalent strings unequal.",
-  "NAN-ORD-SPECIALISED": "`a > b` at a concrete Number is IEEE's comparison, false for NaN; through an `Ord` dictionary it is derived from `compare`, which answers GT for NaN, so it is true. Which of the two a call site gets depends on whether the compiler knew the dictionary there. purs knows it only where the type is concrete in the source. purescript-backend-optimizer inlines small functions first and so knows it in more places, and gives the IEEE answer where JS gives the dictionary's. The oracle lane follows purs exactly; only the optimizer lane differs. Not ours to change: the rewrite is the optimizer's (Semantics/Foreign.purs)."
+  "INT32-WRAP": "`Int` is Python's, of any size. `topInt` and `bottomInt` are still the 32-bit bounds, so `top + 1 > top`. Whether to wrap is an open decision.",
+  "STACK": "Python has a traceback only once an exception is raised.",
+  "RECORD-ORDER": "A record update copies the dict and assigns, so the fields keep the order they were written in (ADR-0005).",
+  "INHERITED-NAME": "An object is a dict, which has only its own keys (ADR-0005).",
+  "NULL-STOP": "Unit and null are both `None`, so the mark is a private sentinel (ADR-0005).",
+  "COLLATION": "Python's standard library has only `locale.strcoll`, whose answer depends on the C library and on the locale the process was started in, so this backend compares code points.",
+  "NAN-ORD-SPECIALISED": "Only backend-py differs: purescript-backend-optimizer inlines small functions first, and so knows the dictionary in more places. purepy follows purs exactly. The rewrite is the optimizer's (Semantics/Foreign.purs), not ours to change."
  },
  "entries": [
   {
