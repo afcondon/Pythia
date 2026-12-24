@@ -11,12 +11,8 @@ package:
     - glassbox
     - prelude
 workspace:
-  extraPackages:
-    # From the registry, which carries only the code. run.sh takes the machines
-    # and the committed vectors from Glassbox's repository, at this version's
-    # tag, so moving this moves both.
-    glassbox: "0.1.0"
+  extraPackages: {}
   packageSet:
-    registry: 87.4.0
+    registry: 88.0.0
   backend:
     cmd: "true"
